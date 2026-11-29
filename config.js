@@ -10,10 +10,13 @@ window.PIXIU_CONFIG = {
     "https://bsc-dataseed1.defibit.io",
     "https://bsc-rpc.publicnode.com"
   ],
-  // TODO(launch): set after deployment — PixiuMint / PixiuToken / pair addresses.
-  mint: "",
-  token: "",
-  pair: "",
+  // Deployed 2026-11-29 (BSC mainnet). The pair address is deterministic
+  // (PancakeSwap V2 CREATE2, verified against the factory): the pair contract
+  // itself is created later by PixiuMint.openPool() when the sale sells out,
+  // at exactly this address.
+  mint: "0xDc7B988ed3FB730d2bdE358d1B031ca831cbf80e",
+  token: "0xF1958beD94fA5693eF5891E69a6B8023DF8beb14",
+  pair: "0x01776fB6Bb7224D2bF2Ad25912BB4d274405901e",
   agentRegistry: "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",
   treasury: "0x1974C6944eC2283D8c358b2b5675E3c52551d63d",
   explorer: "https://bscscan.com",
