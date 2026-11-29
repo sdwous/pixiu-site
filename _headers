@@ -1,0 +1,6 @@
+# PIXIU — Cloudflare Pages response headers.
+# Long cache for static media only. HTML/JS/CSS keep the platform default
+# (short revalidation) so contract/config updates are never masked by stale
+# cached code — do not add long caching for them here.
+/assets/*
+  Cache-Control: public, max-age=86400

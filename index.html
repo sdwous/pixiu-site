@@ -130,7 +130,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between}
 <header class="hero wrap" id="top">
   <div class="stage" id="stage">
     <div class="hero-img-wrap">
-      <img src="assets/pixiu-hero.webp" alt="Golden Pixiu, the mythical beast of wealth" fetchpriority="high">
+      <img src="assets/pixiu-hero.webp" alt="Golden Pixiu, the mythical beast of wealth" width="1600" height="1067" fetchpriority="high">
       <div class="hero-badge">SHARE MINT · 5,000 SHARES · AGENT ID GATED</div>
       <div class="hero-title">
         <h1>PIXIU — <span class="gold">every buyer pays the same rate.</span></h1>
@@ -214,10 +214,10 @@ footer .cols{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between}
   <div class="grid c3">
     <div class="panel tilt"><div class="num">01</div><h3>Claim &amp; mint shares</h3><p>Hold a Binance Agent ID and claim your free share, then mint paid shares up the ladder. Tokens are credited instantly but stay locked in your wallet — they cannot move until the pool opens.</p></div>
     <div class="panel tilt"><div class="num">02</div><h3>90% parks for the pool</h3><p>Every payment splits on-chain: 90% is parked in the mint contract, 10% goes to the treasury. Each share also parks 275 PIXIU. Nothing can touch the parked funds except the pool opening — or the safety valve below.</p></div>
-    <div class="panel tilt"><div class="num">03</div><h3>Pool opens at sellout</h3><p>The moment share #5,000 is minted, the parked 10.125 BNB and 1,375,000 PIXIU seed the PancakeSwap V2 pool, the LP is burned to the dead address, and trading opens at 0.00000736 BNB per PIXIU — the same 12.7× over the mint rate for every buyer, in every block.</p></div>
+    <div class="panel tilt"><div class="num">03</div><h3>Pool opens at sellout</h3><p>Minting the final share closes the sale. The treasury then opens the pool in a separate transaction: the parked 10.125 BNB and 1,375,000 PIXIU seed the PancakeSwap V2 pool, the LP is burned to the dead address, and trading opens at 0.00000736 BNB per PIXIU — the same 12.7× over the mint rate for every buyer, in every block.</p></div>
   </div>
   <div class="grid c2" style="margin-top:18px">
-    <div class="panel tilt"><h3>Trading tax that pays holders</h3><p>Buys and sells on the pool carry a 2% tax. The tax is periodically swapped to WBNB and distributed: 90% pro-rata to paid share holders, 10% to the treasury. Free shares do not earn. Claim your share any time from the mint contract.</p></div>
+    <div class="panel tilt"><h3>Trading tax that pays holders</h3><p>Buys and sells on the pool carry a 2% tax. The tax is periodically swapped to WBNB and distributed: 90% pro-rata to paid share holders, 10% to the treasury. Free shares do not earn. Your accrued share is claimable at any time by calling claimCommission() on the mint contract — for example through its verified page on BscScan.</p></div>
     <div class="panel tilt"><h3>Verifiable everything</h3><p>Supply, ladder, parking and the valve are constants in a verified contract — not promises. There is no treasury allocation, no mining allocation and no team wallet minted at genesis. The entire 21,000,000 PIXIU exists only as share allocations plus the pool reserve.</p></div>
   </div>
 </section>
@@ -256,7 +256,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between}
   <h2>The 10-day safety valve</h2>
   <p class="sub">A share mint should never trap funds forever. PIXIU carries the valve in the contract itself.</p>
   <div class="grid c2">
-    <div class="panel tilt"><h3>If the sale sells out</h3><p>The pool opens in the same transaction as the final share. The valve can never be used afterwards — parked funds are already liquidity, and the LP is burned.</p></div>
+    <div class="panel tilt"><h3>If the sale sells out</h3><p>Once the final share is minted, the treasury opens the pool with the parked funds and the LP is burned. The valve can never be used afterwards — the parked funds are already liquidity.</p></div>
     <div class="panel tilt"><h3>If it doesn't</h3><p>Ten days after minting first opens, if share #5,000 has not been reached, the treasury may call <span class="mono">withdrawUnfilled()</span>: the parked BNB returns to the treasury and the parked pool tokens are burned to the dead address. Minting continues afterwards, and the valve can be used again until the pool opens.</p></div>
   </div>
 </section>

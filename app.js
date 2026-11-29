@@ -30,7 +30,14 @@
     let lastErr = null;
     for (const url of CFG.rpc) {
       try {
-        const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        // Per-endpoint timeout: a hanging public RPC must not freeze the
+        // fallback loop (and with it the live panel) forever.
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 10000);
+        let r;
+        try {
+          r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+        } finally { clearTimeout(timer); }
         if (!r.ok) throw new Error("http " + r.status);
         const out = await r.json();
         const arr = Array.isArray(out) ? out : [out];
@@ -72,12 +79,18 @@
   })();
 
   // ---------------- live state ----------------------------------------------
-  const state = { minted: null, freeMinted: null, pendingBnb: 0n, pendingTokens: 0n, deadline: 0, start: 0, opened: false, paused: true, genesis: false, account: null, agent: null, costWei: null };
+  const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+  const state = { minted: null, freeMinted: null, pendingBnb: 0n, pendingTokens: 0n, deadline: 0, start: 0, opened: false, pair: null, paused: true, genesis: false, account: null, agent: null, costWei: null };
+  // opened() only means the sale sold out; the pool is truly live once the
+  // treasury's openPool() step has created the pair.
+  const poolLive = () => state.opened && !!state.pair && state.pair !== ZERO_ADDR;
 
   function renderStatic() {
     $("phasePill").textContent = LIVE ? "loading…" : "Awaiting launch";
-    $("mintedLabel").textContent = "0";
-    $("freeLabel").textContent = "500 free shares available";
+    // In LIVE mode show a dash until the first real read lands — printing "0"
+    // here would state a minted count we have not actually read yet.
+    $("mintedLabel").textContent = LIVE ? "—" : "0";
+    $("freeLabel").textContent = LIVE ? "—" : "500 free shares available";
     $("statBlock").textContent = "Free block";
     $("statPrice").textContent = "Free";
     $("statTokens").textContent = "550 PIXIU";
@@ -95,10 +108,12 @@
     $("freeLabel").textContent = state.freeMinted >= SPEC.freeShares
       ? "free block complete (" + fmtInt(state.freeMinted) + "/500 claimed)"
       : fmtInt(state.freeMinted) + "/500 free shares claimed";
-    if (state.opened) { $("phasePill").textContent = "Pool open — trading live"; }
+    if (poolLive()) { $("phasePill").textContent = "Pool open — trading live"; }
+    else if (state.opened) { $("phasePill").textContent = "Sold out — pool opening"; }
     else if (!state.genesis) { $("phasePill").textContent = "Launching"; }
     else if (state.paused) { $("phasePill").textContent = "Mint paused"; }
     else if (blk.kind === "free") { $("phasePill").textContent = "Free phase"; }
+    else if (blk.kind === "done") { $("phasePill").textContent = "Sold out"; }
     else { $("phasePill").textContent = "Paid phase — block " + (blk.idx + 1) + " of 9"; }
     if (blk.kind === "done") {
       $("statBlock").textContent = "Sold out"; $("statPrice").textContent = "—"; $("statTokens").textContent = "—";
@@ -109,13 +124,15 @@
       $("statPrice").textContent = blk.priceBnb.toFixed(4) + " BNB";
       $("statTokens").textContent = fmtInt(blk.tokens) + " PIXIU";
     }
-    $("statParked").textContent = state.opened ? "Seeded into the pool" : fmtBnb(state.pendingBnb) + " · " + fmtTok(state.pendingTokens);
-    $("poolStatus").innerHTML = state.opened
+    $("statParked").textContent = poolLive() ? "Seeded into the pool" : fmtBnb(state.pendingBnb) + " · " + fmtTok(state.pendingTokens);
+    $("poolStatus").innerHTML = poolLive()
       ? "Pool: <b>open</b> — trading live on PancakeSwap V2"
-      : "Pool: opens at 5,000/5,000 shares";
+      : state.opened
+        ? "Pool: <b>sold out</b> — opening in progress"
+        : "Pool: opens at 5,000/5,000 shares";
     document.querySelectorAll("#ladderTable tbody tr").forEach((tr) => {
       const i = Number(tr.dataset.block);
-      tr.classList.toggle("done", blk.kind === "done" || (blk.kind === "paid" && i < blk.idx) || blk.kind === "done");
+      tr.classList.toggle("done", blk.kind === "done" || (blk.kind === "paid" && i < blk.idx));
       tr.classList.toggle("active", blk.kind === "paid" && i === blk.idx);
     });
     updateWalletPanel();
@@ -130,7 +147,7 @@
         { to: CFG.mint, data: SEL.pendingBnb }, { to: CFG.mint, data: SEL.pendingTokens },
         { to: CFG.mint, data: SEL.mintDeadline }, { to: CFG.mint, data: SEL.mintStartTime },
         { to: CFG.mint, data: SEL.opened }, { to: CFG.mint, data: SEL.paused },
-        { to: CFG.mint, data: SEL.genesisFinalized }
+        { to: CFG.mint, data: SEL.genesisFinalized }, { to: CFG.mint, data: SEL.pair }
       ]);
       if (res[0]) state.minted = Number(wordAt(res[0], 0));
       if (res[1]) state.freeMinted = Number(wordAt(res[1], 0));
@@ -141,6 +158,7 @@
       if (res[6]) state.opened = boolAt(res[6], 0);
       if (res[7]) state.paused = boolAt(res[7], 0);
       if (res[8]) state.genesis = boolAt(res[8], 0);
+      if (res[9]) state.pair = addrAt(res[9], 0);
       render();
     } catch (e) { /* keep last render; next tick retries */ }
   }
@@ -149,7 +167,8 @@
   setInterval(() => {
     if (!LIVE || !state.deadline) return;
     const left = state.deadline - Math.floor(Date.now() / 1000);
-    if (state.opened) { $("countdown").textContent = "pool open"; return; }
+    if (poolLive()) { $("countdown").textContent = "pool open"; return; }
+    if (state.opened) { $("countdown").textContent = "sold out — pool opening"; return; }
     if (left <= 0) { $("countdown").textContent = "deadline reached — valve available"; return; }
     const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
     $("countdown").textContent = d + "d " + h + "h " + m + "m " + s + "s";
